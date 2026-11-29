@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import bcrypt from 'bcryptjs';
 import cors from 'cors';
@@ -132,6 +133,52 @@ app.get('/api/products', async (req, res) => {
      ORDER BY created_at, name`,
   );
   res.json(rows.map(productResponse));
+});
+
+app.post('/api/auth/register', async (req, res) => {
+  const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
+  const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+  const password = typeof req.body?.password === 'string' ? req.body.password : '';
+
+  if (!name || name.length > 120 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return res.status(400).json({ message: 'Indiquez un prénom et une adresse e-mail valides.' });
+  }
+  if (password.length < 8) {
+    return res.status(400).json({ message: 'Le mot de passe doit contenir au moins 8 caractères.' });
+  }
+  if (users.some((user) => user.email === email)) {
+    return res.status(409).json({ message: 'Cette adresse e-mail possède déjà un compte.' });
+  }
+
+  const user = {
+    id: randomUUID(),
+    name,
+    email,
+    passwordHash: await bcrypt.hash(password, 12),
+  };
+  users.push(user);
+
+  const token = jwt.sign({ role: 'customer', sub: user.id }, JWT_SECRET, { expiresIn: '7d' });
+  res.status(201).json({
+    token,
+    user: { id: user.id, name: user.name, email: user.email },
+  });
+});
+
+app.post('/api/auth/login', async (req, res) => {
+  const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+  const password = typeof req.body?.password === 'string' ? req.body.password : '';
+  const user = users.find((entry) => entry.email === email);
+
+  if (!user || !await bcrypt.compare(password, user.passwordHash)) {
+    return res.status(401).json({ message: 'Adresse e-mail ou mot de passe invalide.' });
+  }
+
+  const token = jwt.sign({ role: 'customer', sub: user.id }, JWT_SECRET, { expiresIn: '7d' });
+  res.json({
+    token,
+    user: { id: user.id, name: user.name, email: user.email },
+  });
 });
 
 app.post('/api/admin/login', adminLoginLimiter, async (req, res) => {

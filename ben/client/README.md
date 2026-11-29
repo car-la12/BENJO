@@ -27,4 +27,4 @@ Le coffret « Moment » est initialisé comme « Pack de 6 infusions + pot de mi
 
 Lancez `npm run dev` dans `ben/client`. En développement, Vite transmet `/api` à `http://localhost:5000`. Pour un hébergement où le client et l’API ont des origines distinctes, définissez `VITE_API_URL` dans l’environnement de build du client avec l’origine de l’API, sans `/api` final.
 
-L’authentification des clients existante reste distincte et stockée en mémoire; seul le catalogue produits est persisté en PostgreSQL dans cette première version.
+Les comptes clients sont gérés par l’API et stockés en mémoire; ils sont réinitialisés au redémarrage du serveur. Seul le catalogue produits est persisté en PostgreSQL dans cette première version.
